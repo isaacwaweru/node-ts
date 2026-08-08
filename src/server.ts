@@ -9,7 +9,7 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-import app from './app';
+import app from './app.ts';
 
 const DB = (process.env.DATABASE || '').replace(
   '<PASSWORD>',

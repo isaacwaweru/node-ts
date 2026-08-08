@@ -1,20 +1,48 @@
-import express from 'express';
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 
 dotenv.config({ path: './.env' });
 
-const app = express();
+process.on('uncaughtException', (err) => {
+  console.log('UNCAUGHT EXCEPTION! 💥 Shutting down...');
+  console.log(err.name, err.message);
+  process.exit(1);
+});
+
+import app from './app';
+
+const DB = (process.env.DATABASE || '').replace(
+  '<PASSWORD>',
+  process.env.DATABASE_PASSWORD || '',
+);
+
+// Connect to mongodb
+mongoose.connect(DB).then(() => console.log('DB connection successful!'));
 
 const PORT: number = Number(process.env.PORT) || 4000;
 
-app.use(express.json());
+// start server
+const server = app.listen(PORT, () => {
+  console.log(`App running on port ${PORT}...`);
+});
 
-app.get('/', (_req, res) => {
-  res.json({
-    message: 'Hello from Node.js + TypeScript!',
+process.on('unhandledRejection', (err) => {
+  console.log('UNHANDLED REJECTION! 💥 Shutting down...');
+
+  if (err instanceof Error) {
+    console.log(err.name, err.message);
+  } else {
+    console.log(err);
+  }
+
+  server.close(() => {
+    process.exit(1);
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+process.on('SIGTERM', () => {
+  console.log('👋 SIGTERM RECEIVED. Shutting down gracefully');
+  server.close(() => {
+    console.log('💥 Process terminated!');
+  });
 });
